@@ -2,6 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import MarkdownIt from "markdown-it";
 import { wiremarkPlugin, type WiremarkTheme } from "./wiremarkPlugin.ts";
+import { renderDiagnostics } from "./renderDiagnostics.ts";
+import type { Diagnostic } from "@wiremark/core";
 
 const LOGIN = [
   "Wireframe mobile",
@@ -60,6 +62,58 @@ test("shows a structural error inline instead of throwing", () => {
   assert.doesNotMatch(html, /<script>/);
 });
 
+for (const language of ['wireframe', 'wiremark']) {
+  for (const invalid of [false, true]) {
+    test(`preserves safe source markers for ${language} ${invalid ? 'errors' : 'SVGs'}`, () => {
+      const md = new MarkdownIt().use(wiremarkPlugin, { getTheme: () => 'light' });
+      const content = invalid ? 'Wireframe\n\tNotAComponent <script>' : LOGIN;
+      const tokens = md.parse(`Before\n\n\`\`\`${language}\n${content}\n\`\`\`\n\nAfter`, {});
+      const fence = tokens.find(token => token.type === 'fence')!;
+      fence.attrSet('data-line', String(fence.map![0]));
+      fence.attrSet('class', 'custom code-line');
+      fence.attrSet('dir', 'auto');
+      fence.attrSet('data-note', '\"><b>&\'');
+      const originalAttrs = JSON.stringify(fence.attrs);
+      const html = md.renderer.render(tokens, md.options, {});
+      const wrapper = html.match(/<div\b[^>]*>/)![0];
+      assert.match(wrapper, /data-line="2"/);
+      assert.match(wrapper, /class="custom code-line wiremark(?:-error-container)?"/);
+      assert.equal((wrapper.match(/\bclass=/g) ?? []).length, 1);
+      assert.match(wrapper, /dir="auto"/);
+      assert.match(wrapper, /data-note="&quot;&gt;&lt;b&gt;&amp;'"/);
+      assert.doesNotMatch(html, /<b>|<script>/);
+      // DIV markers are discoverable by VS Code's scroll-sync; bare PRE
+      // markers are explicitly skipped by its getCodeLineMap implementation.
+      assert.match(wrapper, /^<div\b/);
+      assert.match(html, invalid ? /<pre class="wiremark-error">/ : /<svg\b/);
+      assert.match(html, /<p>After<\/p>/);
+      assert.equal(JSON.stringify(fence.attrs), originalAttrs, 'cached token attributes must not change');
+      assert.equal(md.renderer.render(tokens, md.options, {}), html, 'repeated render must preserve identical HTML and source markers');
+    });
+  }
+}
+
+test('keeps markers attached to multiple fence positions and delegates other fences unchanged', () => {
+  const md = new MarkdownIt().use(wiremarkPlugin, { getTheme: () => 'light' });
+  const source = `# Heading\n\n\`\`\`wireframe\n${LOGIN}\n\`\`\`\n\n\`\`\`wiremark\nWireframe\n\tInvalid\n\`\`\`\n\n\`\`\`js\nconst a = 1;\n\`\`\``;
+  const tokens = md.parse(source, {});
+  const fences = tokens.filter(token => token.type === 'fence');
+  for (const token of fences) {
+    token.attrSet('data-line', String(token.map![0]));
+    token.attrSet('class', 'code-line');
+  }
+  const html = md.renderer.render(tokens, md.options, {});
+  const wrappers = [...html.matchAll(/<div\b[^>]*>/g)].map(match => match[0]);
+  assert.equal(wrappers.length, 2);
+  assert.match(wrappers[0], new RegExp(`data-line="${fences[0].map![0]}"`));
+  assert.match(wrappers[1], new RegExp(`data-line="${fences[1].map![0]}"`));
+  assert.notEqual(fences[0].map![0], fences[1].map![0]);
+  const expectedJs = new MarkdownIt().renderer.rules.fence!;
+  const jsHtml = expectedJs(tokens, tokens.indexOf(fences[2]), md.options, {}, md.renderer);
+  assert.ok(html.endsWith(jsHtml));
+  assert.doesNotMatch(jsHtml, /wiremark/);
+});
+
 function assertLocalSvgReferences(html: string): string[] {
   const svgs = html.match(/<svg\b[\s\S]*?<\/svg>/g) ?? [];
   const allIds: string[] = [];
@@ -113,54 +167,82 @@ test("paragraph and unrelated fence edits preserve existing SVGs", () => {
   assert.deepEqual(assertLocalSvgReferences(after), assertLocalSvgReferences(before));
 });
 
-for (const language of ['wireframe', 'wiremark']) {
-  for (const invalid of [false, true]) {
-    test(`preserves safe source markers for ${language} ${invalid ? 'errors' : 'SVGs'}`, () => {
-      const md = new MarkdownIt().use(wiremarkPlugin, { getTheme: () => 'light' });
-      const content = invalid ? 'Wireframe\n\tNotAComponent <script>' : LOGIN;
-      const tokens = md.parse(`Before\n\n\`\`\`${language}\n${content}\n\`\`\`\n\nAfter`, {});
-      const fence = tokens.find(token => token.type === 'fence')!;
-      fence.attrSet('data-line', String(fence.map![0]));
-      fence.attrSet('class', 'custom code-line');
-      fence.attrSet('dir', 'auto');
-      fence.attrSet('data-note', '\"><b>&\'');
-      const originalAttrs = JSON.stringify(fence.attrs);
-      const html = md.renderer.render(tokens, md.options, {});
-      const wrapper = html.match(/<div\b[^>]*>/)![0];
-      assert.match(wrapper, /data-line="2"/);
-      assert.match(wrapper, /class="custom code-line wiremark(?:-error-container)?"/);
-      assert.equal((wrapper.match(/\bclass=/g) ?? []).length, 1);
-      assert.match(wrapper, /dir="auto"/);
-      assert.match(wrapper, /data-note="&quot;&gt;&lt;b&gt;&amp;'"/);
-      assert.doesNotMatch(html, /<b>|<script>/);
-      // DIV markers are discoverable by VS Code's scroll-sync; bare PRE
-      // markers are explicitly skipped by its getCodeLineMap implementation.
-      assert.match(wrapper, /^<div\b/);
-      assert.match(html, invalid ? /<pre class="wiremark-error">/ : /<svg\b/);
-      assert.match(html, /<p>After<\/p>/);
-      assert.equal(JSON.stringify(fence.attrs), originalAttrs, 'cached token attributes must not change');
-      assert.equal(md.renderer.render(tokens, md.options, {}), html, 'repeated render must remain stable');
-    });
-  }
+const WARNINGS = "Wireframe background=#missing\n  Icon DoesNotExist";
+
+for (const alias of ["wireframe", "wiremark"]) {
+  test(`${alias} retains SVG and shows each warning with fence-relative lines`, () => {
+    const html = renderMd(`Intro\n\n\`\`\`${alias}\n${WARNINGS}\n\`\`\`\n`);
+    assert.match(html, /<svg[\s\S]*<\/svg><ul class="wiremark-diagnostics"/);
+    assert.equal((html.match(/<li>/g) ?? []).length, 2);
+    assert.match(html, /warning<\/strong> \(line 2 within this fence\): unknown icon &quot;DoesNotExist&quot;/);
+    assert.match(html, /warning<\/strong> \(line 1 within this fence\): background frame &quot;#missing&quot; not found/);
+  });
 }
 
-test('keeps markers attached to multiple fence positions and delegates other fences unchanged', () => {
-  const md = new MarkdownIt().use(wiremarkPlugin, { getTheme: () => 'light' });
-  const source = `# Heading\n\n\`\`\`wireframe\n${LOGIN}\n\`\`\`\n\n\`\`\`wiremark\nWireframe\n\tInvalid\n\`\`\`\n\n\`\`\`js\nconst a = 1;\n\`\`\``;
-  const tokens = md.parse(source, {});
-  const fences = tokens.filter(token => token.type === 'fence');
-  for (const token of fences) {
-    token.attrSet('data-line', String(token.map![0]));
-    token.attrSet('class', 'code-line');
-  }
-  const html = md.renderer.render(tokens, md.options, {});
-  const wrappers = [...html.matchAll(/<div\b[^>]*>/g)].map(match => match[0]);
-  assert.equal(wrappers.length, 2);
-  assert.match(wrappers[0], new RegExp(`data-line="${fences[0].map![0]}"`));
-  assert.match(wrappers[1], new RegExp(`data-line="${fences[1].map![0]}"`));
-  assert.notEqual(fences[0].map![0], fences[1].map![0]);
-  const expectedJs = new MarkdownIt().renderer.rules.fence!;
-  const jsHtml = expectedJs(tokens, tokens.indexOf(fences[2]), md.options, {}, md.renderer);
-  assert.ok(html.endsWith(jsHtml));
-  assert.doesNotMatch(jsHtml, /wiremark/);
+test("warning-free output has no diagnostic panel", () => {
+  const html = renderMd(`\`\`\`wireframe\n${LOGIN}\n\`\`\`\n`);
+  assert.doesNotMatch(html, /wiremark-diagnostic/);
 });
+
+test("core warning messages containing HTML display as escaped text", () => {
+  const html = renderMd('```wireframe\nWireframe\n  Icon "<script>&x"\n```\n');
+  const panel = html.slice(html.indexOf('<ul class="wiremark-diagnostics"'));
+  assert.match(panel, /unknown icon &quot;&lt;script&gt;&amp;x&quot;/);
+  assert.doesNotMatch(panel, /<script>/);
+});
+
+test("diagnostics and structural errors stay within their own fences", () => {
+  const html = renderMd([
+    `\`\`\`wireframe\n${WARNINGS}\n\`\`\``,
+    `\`\`\`wiremark\n${LOGIN}\n\`\`\``,
+    '```wireframe\nWireframe\n\tBad\n```',
+    '```js\nconst a = 1;\n```',
+    'After all fences.',
+  ].join('\n\n'));
+  const blocks = [...html.matchAll(/<div class="wiremark">([\s\S]*?)<\/div>/g)];
+  assert.equal(blocks.length, 2);
+  assert.match(blocks[0][1], /wiremark-diagnostics/);
+  assert.doesNotMatch(blocks[1][1], /wiremark-diagnostics/);
+  assert.equal((html.match(/<svg\b/g) ?? []).length, 2);
+  assert.match(html, /<pre class="wiremark-error">wiremark: /);
+  assert.match(html, /<pre><code class="language-js">const a = 1;/);
+  assert.match(html, /<p>After all fences\.<\/p>/);
+});
+
+test("diagnostics support missing locations, columns, and error severity", () => {
+  const html = renderDiagnostics([
+    { severity: 'warning', message: 'No source location' },
+    { severity: 'error', message: 'Problem', loc: { line: 3, col: 4 } },
+  ], new MarkdownIt().utils.escapeHtml);
+  assert.match(html, /warning<\/strong>: No source location/);
+  assert.match(html, /class="wiremark-diagnostic-error">error<\/strong> \(line 3, column 4 within this fence\): Problem/);
+});
+
+test("every diagnostic value is escaped even if upstream fields violate typings", () => {
+  const diagnostics = [{
+    severity: '<b>warning</b>', message: '<img src=x>&"',
+    loc: { line: '<script>', col: '"&' },
+  }] as unknown as Diagnostic[];
+  const html = renderDiagnostics(diagnostics, new MarkdownIt().utils.escapeHtml);
+  assert.match(html, /&lt;b&gt;warning&lt;\/b&gt;/);
+  assert.match(html, /&lt;img src=x&gt;&amp;&quot;/);
+  assert.match(html, /line &lt;script&gt;, column &quot;&amp; within this fence/);
+  assert.doesNotMatch(html, /<script>|<img|<b>/);
+});
+
+for (const alias of ["wireframe", "wiremark"]) {
+  test(`${alias} labels structural error lines as fence-relative and preserves later output`, () => {
+    const html = renderMd([
+      'Intro\n\nParagraph before the fence.',
+      `\`\`\`${alias}\nWireframe\n  <script>\n\`\`\``,
+      `\`\`\`wireframe\n${WARNINGS}\n\`\`\``,
+      `\`\`\`wiremark\n${LOGIN}\n\`\`\``,
+      'After all fences.',
+    ].join('\n\n'));
+    assert.match(html, /<pre class="wiremark-error">wiremark: [^<]*&lt;script&gt;[^<]*\(line 2\)\nSource lines are 1-based within this fence\.<\/pre>/);
+    assert.doesNotMatch(html, /<script>/);
+    assert.equal((html.match(/<svg\b/g) ?? []).length, 2);
+    assert.equal((html.match(/<ul class="wiremark-diagnostics"/g) ?? []).length, 1);
+    assert.match(html, /<p>After all fences\.<\/p>/);
+  });
+}
