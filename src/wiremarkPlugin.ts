@@ -24,6 +24,18 @@ export function wiremarkPlugin(md: MarkdownIt, options: WiremarkPluginOptions): 
     const language = token.info.trim().split(/\s+/)[0];
     if (!LANGUAGES.has(language)) return defaultFence(tokens, idx, opts, env, self);
 
+    // Work on an attribute copy: VS Code caches tokens across preview renders.
+    const renderWrapperAttrs = (className: string): string => {
+      const attrs = token.attrs?.filter(([name]) => name !== 'class') ?? [];
+      const classes = new Set(
+        (token.attrs ?? []).filter(([name]) => name === 'class')
+          .flatMap(([, value]) => String(value).split(/\s+/)).filter(Boolean),
+      );
+      classes.add(className);
+      attrs.push(['class', [...classes].join(' ')]);
+      return self.renderAttrs({ attrs });
+    };
+
     try {
       const { svg } = render(token.content, { theme: options.getTheme() });
       // One token array renders one Markdown document. The Wiremark ordinal
@@ -36,10 +48,12 @@ export function wiremarkPlugin(md: MarkdownIt, options: WiremarkPluginOptions): 
         }
       }
       const isolatedSvg = namespaceSvg(svg, `wiremark-${ordinal}-`);
-      return `<div class="wiremark">${isolatedSvg}</div>\n`;
+      return `<div${renderWrapperAttrs('wiremark')}>${isolatedSvg}</div>\n`;
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      return `<pre class="wiremark-error">wiremark: ${md.utils.escapeHtml(message)}</pre>\n`;
+      // VS Code ignores PRE elements in its source-line map. Keep the marker
+      // on a DIV so errors remain reachable through preview navigation too.
+      return `<div${renderWrapperAttrs('wiremark-error-container')}><pre class="wiremark-error">wiremark: ${md.utils.escapeHtml(message)}</pre></div>\n`;
     }
   };
 
