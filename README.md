@@ -54,4 +54,8 @@ See [examples/demo.md](examples/demo.md) for multi-screen flows, both fence name
 - [Report an issue or request a feature](https://github.com/Blackburn-Labs/wiremark-vscode/issues).
 - [Wiremark core](https://github.com/Blackburn-Labs/wiremark).
 
+## Acknowledgments
+
+Thanks to [@fenprace](https://github.com/fenprace) for the initial contribution that brought Wiremark previews to VS Code.
+
 Licensed under the [MIT License](LICENSE).
