@@ -1,9 +1,9 @@
 {
-  "name": "markdown-wiremark",
+  "name": "wiremark-vscode",
   "displayName": "Wiremark for VS Code",
   "description": "Render Wiremark wireframes from wireframe and wiremark code blocks in VS Code's built-in Markdown preview",
   "version": "0.1.1",
-  "publisher": "sealcorp",
+  "publisher": "blackburnlabs",
   "license": "MIT",
   "repository": {
     "type": "git",

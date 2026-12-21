@@ -22,5 +22,5 @@ jobs:
       - run: npm test
       - run: npm run build
       # Trusted Publishing: OIDC token instead of a PAT. The Marketplace policy
-      # for publisher "sealcorp" must name this repo and the workflow file publish.yml.
+      # for publisher "blackburnlabs" must name this repo and the workflow file publish.yml.
       - run: npx vsce publish --oidc --no-dependencies
