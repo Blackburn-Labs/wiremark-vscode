@@ -15,7 +15,7 @@ Write text-based wireframes inside Markdown and see them rendered as hand-drawn 
 
 ## Install from source
 
-Requires VS Code 1.80 or later. To build the extension, use Node.js 22.18 or later and npm; Node.js is not a separate installation requirement for the packaged extension.
+Requires VS Code 1.80 or later. To build the extension, use Node.js 24.5 or later and npm; Node.js is not a separate installation requirement for the packaged extension.
 
 Clone this repository, then build the VSIX:
 
@@ -46,6 +46,10 @@ Wireframe mobile
 Open the Command Palette and run **Markdown: Open Preview to the Side**. Edit the Markdown source alongside its rendered preview. The `wiremark` fence name works the same way.
 
 See [examples/demo.md](examples/demo.md) for multi-screen flows, both fence names, and an inline error example. The [language documentation](https://docs.wiremark.dev/) explains components, layout, and navigation between screens.
+
+## Development
+
+See the [development guide](docs/DEVELOPMENT.md) for F5 debugging, fast unit tests, and integration tests in downloaded VS Code runtimes.
 
 ## Resources and support
 
