@@ -1,19 +1,57 @@
-# Wiremark Markdown Preview (Unofficial)
+# Wiremark for VS Code
 
-Renders ` ```wireframe ` and ` ```wiremark ` blocks ([wiremark](https://docs.wiremark.dev/)) in VS Code's built-in Markdown preview, the way Mermaid extensions do.
+The [Wiremark](https://wiremark.dev/) extension for Visual Studio Code.
+Write text-based wireframes inside Markdown and see them rendered as hand-drawn SVGs in VS Code's built-in Markdown preview.
 
 ![A wireframe block and its rendered preview side by side](docs/screenshot.png)
 
-- SVG is rendered by `@wiremark/core` in the extension host, so no script runs in the preview.
-- The wireframe follows the editor theme (light / dark) and re-renders on theme change.
-- A structural error shows inline in the preview, and the rest of the document still renders.
+## Features
 
-## Build and install
+- Render fenced code blocks tagged `wireframe` or `wiremark`.
+- Preview single screens or multi-screen flows using the bundled `@wiremark/core` renderer.
+- Follow the editor's light or dark theme and refresh when the theme changes.
+- Show structural errors inline while the rest of the Markdown document continues to render.
+- Render locally without an external rendering service or a separate Wiremark CLI installation.
+
+## Install from source
+
+Requires VS Code 1.80 or later. To build the extension, use Node.js 22.18 or later and npm; Node.js is not a separate installation requirement for the packaged extension.
+
+Clone this repository, then build the VSIX:
 
 ```sh
-npm install
-npm run package          # typecheck + test + bundle + .vsix
-code --install-extension markdown-wiremark-0.0.1.vsix
+git clone https://github.com/Blackburn-Labs/wiremark-vscode.git
+cd wiremark-vscode
+npm ci
+npm run package
 ```
 
-Open `examples/demo.md` and run **Markdown: Open Preview to the Side**.
+The package command runs typecheck, tests, and the build, then prints the generated `.vsix` filename. In VS Code, run **Extensions: Install from VSIX...** from the Command Palette and select that file.
+
+## Use in Markdown
+
+Add a Wiremark code block to a Markdown file:
+
+````markdown
+```wireframe
+Wireframe mobile
+  Stack column gap=2
+    Typography h4 "Sign in"
+    TextField "Email"
+    TextField "Password"
+    Button "Sign in" contained
+```
+````
+
+Open the Command Palette and run **Markdown: Open Preview to the Side**. Edit the Markdown source alongside its rendered preview. The `wiremark` fence name works the same way.
+
+See [examples/demo.md](examples/demo.md) for multi-screen flows, both fence names, and an inline error example. The [language documentation](https://docs.wiremark.dev/) explains components, layout, and navigation between screens.
+
+## Resources and support
+
+- [Wiremark documentation](https://docs.wiremark.dev/) and [component reference](https://docs.wiremark.dev/reference/components).
+- [Wiremark Editor](https://editor.wiremark.dev/) for standalone editing in a browser.
+- [Report an issue or request a feature](https://github.com/Blackburn-Labs/wiremark-vscode/issues).
+- [Wiremark core](https://github.com/Blackburn-Labs/wiremark).
+
+Licensed under the [MIT License](LICENSE).
