@@ -39,8 +39,11 @@
   "scripts": {
     "test": "node --test \"src/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
-    "build": "esbuild src/vscodeExtension.ts --bundle --platform=node --format=cjs --target=node18 --external:vscode --outfile=dist/vscodeExtension.js",
-    "package": "npm run typecheck && npm test && npm run build && vsce package --no-dependencies"
+    "build": "esbuild src/vscodeExtension.ts --bundle --platform=node --format=cjs --target=node16.17 --external:vscode --outfile=dist/vscodeExtension.js",
+    "package": "npm run typecheck && npm test && npm run build && vsce package --no-dependencies",
+    "build:debug": "esbuild src/vscodeExtension.ts --bundle --platform=node --format=cjs --target=node16.17 --external:vscode --outfile=dist/vscodeExtension.js --sourcemap",
+    "build:integration": "npm run build:debug && esbuild test/integration/index.ts --bundle --platform=node --format=cjs --target=node16.17 --external:vscode --sourcemap --outfile=out/test/integration/index.cjs",
+    "test:integration": "npm run build:integration && node scripts/run-integration.cjs"
   },
   "dependencies": {
     "@wiremark/core": "^0.2.0"
@@ -49,6 +52,7 @@
     "@types/markdown-it": "^14.2.0",
     "@types/node": "^22.20.5",
     "@types/vscode": "^1.80.0",
+    "@vscode/test-electron": "^4.0.0",
     "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.2",
     "markdown-it": "^15.0.3",

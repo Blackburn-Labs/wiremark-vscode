@@ -1,0 +1,31 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Run Extension",
+      "type": "extensionHost",
+      "request": "launch",
+      "args": ["--extensionDevelopmentPath=${workspaceFolder}", "${workspaceFolder}/examples/demo.md"],
+      "preLaunchTask": "Build extension for debugging",
+      "outFiles": ["${workspaceFolder}/dist/**/*.js"],
+      "sourceMaps": true
+    },
+    {
+      "name": "Extension Tests",
+      "type": "extensionHost",
+      "request": "launch",
+      "args": [
+        "--extensionDevelopmentPath=${workspaceFolder}",
+        "--extensionTestsPath=${workspaceFolder}/out/test/integration/index.cjs",
+        "--disable-extensions",
+        "--disable-workspace-trust",
+        "--user-data-dir=${workspaceFolder}/.vscode-test/debug-user-data",
+        "--extensions-dir=${workspaceFolder}/.vscode-test/debug-extensions",
+        "${workspaceFolder}/test/fixtures"
+      ],
+      "preLaunchTask": "Build integration tests",
+      "outFiles": ["${workspaceFolder}/dist/**/*.js", "${workspaceFolder}/out/**/*.cjs"],
+      "sourceMaps": true
+    }
+  ]
+}
