@@ -7,7 +7,12 @@ Wireframe mobile
 
 ```wiremark
 Wireframe w=800 h=600
-  Button "Second alias"
+  Box 760 480
+  Box 760 60 solid
+    Typography "Right edge"
+
+Wireframe w=900 h=700
+  Button "Second frame"
 ```
 
 ```wireframe
@@ -18,6 +23,11 @@ Wireframe
 After the invalid fence
 
 ```wireframe
+Wireframe background=#missing
+  Icon DoesNotExist
+```
+
+```wiremark
 Wireframe mobile
   Button "Still renders"
 ```
@@ -25,3 +35,5 @@ Wireframe mobile
 ```js
 const untouched = 42;
 ```
+
+After all fences.

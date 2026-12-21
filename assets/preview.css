@@ -7,3 +7,19 @@
   color: var(--vscode-errorForeground);
   white-space: pre-wrap;
 }
+
+.wiremark-diagnostics {
+  color: var(--vscode-editor-foreground);
+  border-left: 2px solid var(--vscode-editorWarning-foreground);
+  margin: 0.5em 0 1em;
+  padding: 0.5em 0.5em 0.5em 2em;
+  overflow-wrap: anywhere;
+}
+
+.wiremark-diagnostic-warning {
+  color: var(--vscode-editorWarning-foreground);
+}
+
+.wiremark-diagnostic-error {
+  color: var(--vscode-errorForeground);
+}

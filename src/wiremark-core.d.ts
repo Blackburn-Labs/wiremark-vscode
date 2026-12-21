@@ -5,8 +5,15 @@ declare module '@wiremark/core' {
     embedFont?: boolean;
   }
 
+  /** Non-fatal diagnostics; locations are 1-based within the rendered source. */
+  export interface Diagnostic {
+    severity: 'warning' | 'error';
+    message: string;
+    loc?: { line: number; col?: number };
+  }
+
   export function render(
     source: string,
     options?: RenderOptions,
-  ): { svg: string; diagnostics: unknown[] };
+  ): { svg: string; diagnostics: Diagnostic[] };
 }
