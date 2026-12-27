@@ -11,6 +11,7 @@ Write text-based wireframes inside Markdown and see them rendered as hand-drawn 
 - Preview single screens or multi-screen flows using the bundled `@wiremark/core` renderer.
 - Follow the editor's light or dark theme and refresh when the theme changes.
 - Show structural errors inline while the rest of the Markdown document continues to render.
+- Show non-fatal warnings below their wireframe while its SVG stays visible. Source line and column numbers start at 1 within that fence's Wiremark content, excluding the opening Markdown fence.
 - Render locally without an external rendering service or a separate Wiremark CLI installation.
 
 ## Install from source
