@@ -1,5 +1,6 @@
 import type { MarkdownIt, RendererRule } from 'markdown-it';
 import { render } from '@wiremark/core';
+import { namespaceSvg } from './namespaceSvg.ts';
 
 export type WiremarkTheme = 'light' | 'dark';
 
@@ -25,7 +26,17 @@ export function wiremarkPlugin(md: MarkdownIt, options: WiremarkPluginOptions): 
 
     try {
       const { svg } = render(token.content, { theme: options.getTheme() });
-      return `<div class="wiremark">${svg}</div>\n`;
+      // One token array renders one Markdown document. The Wiremark ordinal
+      // distinguishes identical fences while keeping SVGs stable on refresh
+      // and ordinary prose edits, so VS Code can retain unchanged preview nodes.
+      let ordinal = 0;
+      for (let i = 0; i < idx; i++) {
+        if (tokens[i].type === 'fence' && LANGUAGES.has(tokens[i].info.trim().split(/\s+/)[0])) {
+          ordinal++;
+        }
+      }
+      const isolatedSvg = namespaceSvg(svg, `wiremark-${ordinal}-`);
+      return `<div class="wiremark">${isolatedSvg}</div>\n`;
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       return `<pre class="wiremark-error">wiremark: ${md.utils.escapeHtml(message)}</pre>\n`;
