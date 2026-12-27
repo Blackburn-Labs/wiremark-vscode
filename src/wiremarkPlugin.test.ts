@@ -112,3 +112,55 @@ test("paragraph and unrelated fence edits preserve existing SVGs", () => {
   assert.notEqual(before, after, 'the Markdown document changed');
   assert.deepEqual(assertLocalSvgReferences(after), assertLocalSvgReferences(before));
 });
+
+for (const language of ['wireframe', 'wiremark']) {
+  for (const invalid of [false, true]) {
+    test(`preserves safe source markers for ${language} ${invalid ? 'errors' : 'SVGs'}`, () => {
+      const md = new MarkdownIt().use(wiremarkPlugin, { getTheme: () => 'light' });
+      const content = invalid ? 'Wireframe\n\tNotAComponent <script>' : LOGIN;
+      const tokens = md.parse(`Before\n\n\`\`\`${language}\n${content}\n\`\`\`\n\nAfter`, {});
+      const fence = tokens.find(token => token.type === 'fence')!;
+      fence.attrSet('data-line', String(fence.map![0]));
+      fence.attrSet('class', 'custom code-line');
+      fence.attrSet('dir', 'auto');
+      fence.attrSet('data-note', '\"><b>&\'');
+      const originalAttrs = JSON.stringify(fence.attrs);
+      const html = md.renderer.render(tokens, md.options, {});
+      const wrapper = html.match(/<div\b[^>]*>/)![0];
+      assert.match(wrapper, /data-line="2"/);
+      assert.match(wrapper, /class="custom code-line wiremark(?:-error-container)?"/);
+      assert.equal((wrapper.match(/\bclass=/g) ?? []).length, 1);
+      assert.match(wrapper, /dir="auto"/);
+      assert.match(wrapper, /data-note="&quot;&gt;&lt;b&gt;&amp;'"/);
+      assert.doesNotMatch(html, /<b>|<script>/);
+      // DIV markers are discoverable by VS Code's scroll-sync; bare PRE
+      // markers are explicitly skipped by its getCodeLineMap implementation.
+      assert.match(wrapper, /^<div\b/);
+      assert.match(html, invalid ? /<pre class="wiremark-error">/ : /<svg\b/);
+      assert.match(html, /<p>After<\/p>/);
+      assert.equal(JSON.stringify(fence.attrs), originalAttrs, 'cached token attributes must not change');
+      assert.equal(md.renderer.render(tokens, md.options, {}), html, 'repeated render must remain stable');
+    });
+  }
+}
+
+test('keeps markers attached to multiple fence positions and delegates other fences unchanged', () => {
+  const md = new MarkdownIt().use(wiremarkPlugin, { getTheme: () => 'light' });
+  const source = `# Heading\n\n\`\`\`wireframe\n${LOGIN}\n\`\`\`\n\n\`\`\`wiremark\nWireframe\n\tInvalid\n\`\`\`\n\n\`\`\`js\nconst a = 1;\n\`\`\``;
+  const tokens = md.parse(source, {});
+  const fences = tokens.filter(token => token.type === 'fence');
+  for (const token of fences) {
+    token.attrSet('data-line', String(token.map![0]));
+    token.attrSet('class', 'code-line');
+  }
+  const html = md.renderer.render(tokens, md.options, {});
+  const wrappers = [...html.matchAll(/<div\b[^>]*>/g)].map(match => match[0]);
+  assert.equal(wrappers.length, 2);
+  assert.match(wrappers[0], new RegExp(`data-line="${fences[0].map![0]}"`));
+  assert.match(wrappers[1], new RegExp(`data-line="${fences[1].map![0]}"`));
+  assert.notEqual(fences[0].map![0], fences[1].map![0]);
+  const expectedJs = new MarkdownIt().renderer.rules.fence!;
+  const jsHtml = expectedJs(tokens, tokens.indexOf(fences[2]), md.options, {}, md.renderer);
+  assert.ok(html.endsWith(jsHtml));
+  assert.doesNotMatch(jsHtml, /wiremark/);
+});
