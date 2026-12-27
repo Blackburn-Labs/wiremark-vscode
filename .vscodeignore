@@ -6,3 +6,10 @@ tsconfig.json
 .gitignore
 .github/
 docs/
+
+test/
+out/
+.vscode/
+.vscode-test/
+scripts/
+dist/**/*.map
